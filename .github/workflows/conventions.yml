@@ -1,0 +1,35 @@
+name: Conventions
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  branch-and-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate branch name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: bash scripts/git/validate-branch.sh "$HEAD_REF"
+
+      - name: Validate commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/msg"
+            if bash scripts/git/validate-commit-msg.sh "$RUNNER_TEMP/msg"; then
+              echo "✔ $(git log -1 --format='%h %s' "$sha")"
+            else
+              echo "::error::Commit $(git log -1 --format='%h' "$sha") no cumple las convenciones"
+              status=1
+            fi
+          done
+          exit $status
