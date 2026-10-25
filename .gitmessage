@@ -1,0 +1,10 @@
+
+
+Refs: 
+# tipo(ambito): descripcion en imperativo, <= 72 caracteres, sin punto final
+#
+# Tipos:   feat, fix, docs, chore, refactor, ci
+# Ambitos: catalog, techdocs, auth, plugins, adr, actions, deps, repo
+#
+# Cuerpo (opcional): explica el porque, no el que.
+# Ultima linea: referencia a la tarjeta de Trello, p. ej. "Refs: A2"
