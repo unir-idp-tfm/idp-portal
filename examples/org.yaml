@@ -15,3 +15,13 @@ metadata:
 spec:
   type: team
   children: []
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-user
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: daniel130300
+  annotations:
+    github.com/user-id: MDQ6VXNlcjY3MTk2NDc4
+spec:
+  memberOf: [guests]
