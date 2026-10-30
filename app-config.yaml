@@ -165,7 +165,6 @@ techdocs:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 
 auth:
-  environment: development
   # see https://backstage.io/docs/auth/ to learn about auth providers
   environment: development
   providers:
@@ -181,10 +180,6 @@ auth:
             # Matches the immutable GitHub user ID with the Backstage user entity.
             # See https://backstage.io/docs/auth/github/provider#resolvers for more resolvers.
             - resolver: userIdMatchingUserEntityAnnotation
-    github:
-      development:
-        clientId: ${GITHUB_CLIENT_ID}
-        clientSecret: ${GITHUB_CLIENT_SECRET}
   # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
   # to learn more about client id metadata documents
   clientIdMetadataDocuments:
