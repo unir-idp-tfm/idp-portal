@@ -126,8 +126,7 @@ auth:
   # see https://backstage.io/docs/auth/ to learn about auth providers
   environment: development
   providers:
-    # See https://backstage.io/docs/auth/guest/provider
-    guest: {}
+    # Guest access is disabled: only GitHub sign-in is allowed.
     # See https://backstage.io/docs/auth/github/provider
     github:
       development:
@@ -135,9 +134,12 @@ auth:
         clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
         signIn:
           resolvers:
-            # Matches the immutable GitHub user ID with the Backstage user entity.
+            # Matches the immutable GitHub user ID with a User entity imported from the
+            # organization (catalog.providers.githubOrg). Anyone who is not a member of
+            # the organization has no User entity, so sign-in is rejected.
             # See https://backstage.io/docs/auth/github/provider#resolvers for more resolvers.
             - resolver: userIdMatchingUserEntityAnnotation
+              dangerouslyAllowSignInWithoutUserInCatalog: false
   # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
   # to learn more about client id metadata documents
   clientIdMetadataDocuments:
@@ -155,6 +157,18 @@ scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
 
 catalog:
+  providers:
+    # Users and teams of the GitHub organization. The GITHUB_TOKEN integration needs
+    # read:org (classic PAT) or "Members: read" (fine-grained token / GitHub App).
+    # See https://backstage.io/docs/integrations/github/org
+    githubOrg:
+      id: unir-idp-tfm
+      githubUrl: https://github.com
+      orgs: [unir-idp-tfm]
+      schedule:
+        initialDelay: { seconds: 15 }
+        frequency: { minutes: 30 }
+        timeout: { minutes: 3 }
   import:
     entityFilename: catalog-info.yaml
     pullRequestBranchName: backstage-integration
@@ -170,12 +184,6 @@ catalog:
       target: ../../examples/template/template.yaml
       rules:
         - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ../../examples/org.yaml
-      rules:
-        - allow: [User, Group]
 
     ## Uncomment these lines to add more example data
     # - type: url
