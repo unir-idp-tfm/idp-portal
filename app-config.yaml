@@ -155,6 +155,10 @@ auth:
 
 scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
+  defaultAuthor:
+    name: idp-portal
+    email: idp-portal@users.noreply.github.com
+  defaultCommitMessage: 'chore(repo): initial commit from idp-portal'
 
 catalog:
   providers:
@@ -184,6 +188,12 @@ catalog:
       target: ../../examples/template/template.yaml
       rules:
         - allow: [Template]
+
+    # Golden path templates (B5). The Location lists every template in idp-templates.
+    - type: url
+      target: https://github.com/unir-idp-tfm/idp-templates/blob/main/catalog-info.yaml
+      rules:
+        - allow: [Template, Location]
 
     ## Uncomment these lines to add more example data
     # - type: url
