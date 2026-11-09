@@ -58,15 +58,8 @@ techdocs:
       # node role or AWS_* environment variables injected from a Secret).
 
 catalog:
-  # Overrides the locations from app-config.yaml, which only contain example data.
-  # Users and groups come from catalog.providers.githubOrg (defined in app-config.yaml).
-  locations:
-    # Golden path templates. The Location lists every template in idp-templates.
-    - type: url
-      target: https://github.com/unir-idp-tfm/idp-templates/blob/main/catalog-info.yaml
-      rules:
-        - allow: [Template, Location]
-
-    # The portal itself
-    - type: url
-      target: https://github.com/unir-idp-tfm/idp-portal/blob/main/catalog-info.yaml
+  # No static locations in production: every entity comes from the providers defined in
+  # app-config.yaml. githubOrg imports users and teams, and github discovers the
+  # catalog-info.yaml of each repository (portal, templates, services...).
+  # This overrides the development-only example template.
+  locations: []
