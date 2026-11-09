@@ -46,10 +46,16 @@ auth:
               dangerouslyAllowSignInWithoutUserInCatalog: false
 
 techdocs:
-  generator:
-    # There is no Docker daemon inside the pod: MkDocs is installed in the image instead
-    # (see packages/backend/Dockerfile).
-    runIn: 'local'
+  # Documentation is built and published by each repository's CI (techdocs-cli), not by the
+  # portal: the backend only reads the generated site from S3. See docs/techdocs.md.
+  builder: 'external'
+  publisher:
+    type: 'awsS3'
+    awsS3:
+      bucketName: ${TECHDOCS_S3_BUCKET}
+      region: ${AWS_REGION}
+      # No credentials here: the AWS SDK default chain is used (pod identity, IRSA,
+      # node role or AWS_* environment variables injected from a Secret).
 
 catalog:
   # Overrides the locations from app-config.yaml, which only contain example data.

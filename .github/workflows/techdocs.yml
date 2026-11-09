@@ -1,0 +1,104 @@
+name: TechDocs
+
+# Generates the documentation of this repository with techdocs-cli and publishes it to the
+# TechDocs bucket, from which the portal serves it (techdocs.builder: external).
+# On pull requests the docs are only generated, to check that they still build.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'catalog-info.yaml'
+      - '.github/workflows/techdocs.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'catalog-info.yaml'
+      - '.github/workflows/techdocs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Must match the catalog entity: <namespace>/<kind>/<metadata.name>
+  ENTITY: default/Component/idp-portal
+  TECHDOCS_CLI: '@techdocs/cli@1.13.0'
+  TECHDOCS_CORE: 'mkdocs-techdocs-core==1.7.1'
+
+jobs:
+  docs:
+    name: Generate and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # only used when an OIDC role is configured
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: pip install "$TECHDOCS_CORE"
+
+      - name: Generate
+        run: npx --yes "$TECHDOCS_CLI" generate --no-docker --source-dir . --output-dir ./site
+
+      - name: Check publishing configuration
+        id: cfg
+        if: github.event_name != 'pull_request'
+        env:
+          BUCKET: ${{ vars.TECHDOCS_S3_BUCKET }}
+          ROLE: ${{ vars.TECHDOCS_AWS_ROLE_ARN }}
+          HAS_KEYS: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+        run: |
+          if [ -z "$BUCKET" ]; then
+            echo "::warning::The TECHDOCS_S3_BUCKET organization variable is not set: the docs are generated but not published."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$ROLE" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "auth=oidc" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_KEYS" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "auth=keys" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::TECHDOCS_S3_BUCKET is set but there are no AWS credentials (TECHDOCS_AWS_ROLE_ARN variable or AWS_* secrets)."
+            exit 1
+          fi
+
+      # Preferred: temporary credentials through GitHub OIDC.
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.cfg.outputs.auth == 'oidc'
+        with:
+          role-to-assume: ${{ vars.TECHDOCS_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      # Fallback for AWS Academy, where IAM roles cannot be created: the lab session
+      # credentials, stored as organization secrets (they expire with the session).
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.cfg.outputs.auth == 'keys'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Publish
+        if: steps.cfg.outputs.publish == 'true'
+        env:
+          BUCKET: ${{ vars.TECHDOCS_S3_BUCKET }}
+        run: |
+          npx --yes "$TECHDOCS_CLI" publish \
+            --publisher-type awsS3 \
+            --storage-name "$BUCKET" \
+            --entity "$ENTITY" \
+            --directory ./site

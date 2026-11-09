@@ -112,9 +112,9 @@ proxy:
   #     changeOrigin: true
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
-# Note: After experimenting with basic setup, use CI/CD to generate docs
-# and an external cloud storage when deploying TechDocs for production use-case.
-# https://backstage.io/docs/features/techdocs/how-to-guides#how-to-migrate-from-techdocs-basic-to-recommended-deployment-approach
+# Local development builds the docs on demand (needs Docker). Production uses the
+# recommended setup instead: CI generates the docs and publishes them to S3
+# (see app-config.production.yaml and docs/techdocs.md).
 techdocs:
   builder: 'local' # Alternatives - 'external'
   generator:
@@ -194,6 +194,10 @@ catalog:
       target: https://github.com/unir-idp-tfm/idp-templates/blob/main/catalog-info.yaml
       rules:
         - allow: [Template, Location]
+
+    # The portal itself (B4): first component with TechDocs, to check the Docs tab.
+    - type: url
+      target: https://github.com/unir-idp-tfm/idp-portal/blob/main/catalog-info.yaml
 
     ## Uncomment these lines to add more example data
     # - type: url

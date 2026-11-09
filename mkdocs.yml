@@ -1,0 +1,6 @@
+site_name: idp-portal
+site_description: Portal de desarrolladores de la IDP (Backstage)
+repo_url: https://github.com/unir-idp-tfm/idp-portal
+edit_uri: edit/main/docs/
+plugins:
+  - techdocs-core
