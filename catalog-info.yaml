@@ -5,6 +5,7 @@ metadata:
   description: Developer portal of the internal developer platform (Backstage)
   annotations:
     github.com/project-slug: unir-idp-tfm/idp-portal
+    backstage.io/techdocs-ref: dir:.
   links:
     - url: https://github.com/unir-idp-tfm/idp-templates
       title: Golden path templates
