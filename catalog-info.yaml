@@ -1,16 +1,67 @@
+# Discovered automatically by the portal (catalog.providers.github).
+# Besides the portal itself, this file declares the platform System, which every
+# platform repository references, and the resources that only the portal uses.
+# Model and conventions: docs/catalogo.md
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: idp
+  title: Internal Developer Platform
+  description: Platform that lets developers create, deploy and observe services on Kubernetes.
+  links:
+    - url: https://github.com/unir-idp-tfm
+      title: GitHub organization
+      icon: github
+spec:
+  owner: group:default/idp-team
+---
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: idp-portal
+  title: Developer portal
   description: Developer portal of the internal developer platform (Backstage)
   annotations:
     github.com/project-slug: unir-idp-tfm/idp-portal
     backstage.io/techdocs-ref: dir:.
+  tags:
+    - backstage
+    - typescript
   links:
     - url: https://github.com/unir-idp-tfm/idp-templates
       title: Golden path templates
       icon: github
 spec:
   type: website
-  owner: user:default/daniel130300
   lifecycle: experimental
+  owner: group:default/portal
+  system: idp
+  dependsOn:
+    - resource:default/portal-db
+    - resource:default/techdocs-bucket
+    # Declared in idp-infra/catalog-info.yaml
+    - resource:default/eks-cluster
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: portal-db
+  description: PostgreSQL database of the portal (catalog, scaffolder tasks, search index).
+spec:
+  type: database
+  owner: group:default/portal
+  system: idp
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: techdocs-bucket
+  description: S3 bucket where each repository's CI publishes its TechDocs site.
+  links:
+    - url: https://github.com/unir-idp-tfm/idp-portal/blob/main/docs/techdocs.md
+      title: How documentation is published
+      icon: docs
+spec:
+  type: s3-bucket
+  owner: group:default/portal
+  system: idp

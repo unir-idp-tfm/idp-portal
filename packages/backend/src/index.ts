@@ -36,6 +36,9 @@ backend.add(
 );
 // Imports the users and teams of the GitHub organization (catalog.providers.githubOrg)
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
+// Discovers the catalog-info.yaml of every repository in the organization
+// (catalog.providers.github). See https://backstage.io/docs/integrations/github/discovery
+backend.add(import('@backstage/plugin-catalog-backend-module-github'));
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
