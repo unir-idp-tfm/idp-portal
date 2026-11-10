@@ -52,9 +52,9 @@ jobs:
           context: .
           file: packages/backend/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
-            ${{ env.IMAGE }}:latest
+          # Immutable tag derived from the commit. Never `latest`: the deployment
+          # manifests pin sha-<7> so every pod traces back to its commit.
+          tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
