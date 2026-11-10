@@ -95,9 +95,19 @@ backend:
 integrations:
   github:
     - host: github.com
-      # This is a Personal Access Token or PAT from GitHub. You can find out how to generate this token, and more information
-      # about setting up the GitHub integration here: https://backstage.io/docs/integrations/github/locations#configuration
-      token: ${GITHUB_TOKEN}
+      # The portal authenticates as the unir-idp-tfm-portal GitHub App (no personal token):
+      # it creates repositories, opens PRs in idp-gitops, writes the CI credentials of the
+      # new repository and reads the organization for the catalog. Installation tokens are
+      # short-lived and issued per request.
+      # Permissions: Administration, Contents, Pull requests, Workflows, Secrets and
+      # Variables (read and write); Members (read, organization). Installed on all repos.
+      # See https://backstage.io/docs/integrations/github/github-apps
+      apps:
+        - appId: ${GITHUB_APP_ID}
+          clientId: ${GITHUB_APP_CLIENT_ID}
+          clientSecret: ${GITHUB_APP_CLIENT_SECRET}
+          privateKey: ${GITHUB_APP_PRIVATE_KEY}
+          allowedInstallationOwners: [unir-idp-tfm]
     ### Example for how to add your GitHub Enterprise instance using the API:
     # - host: ghe.example.net
     #   apiBaseUrl: https://ghe.example.net/api/v3
@@ -159,11 +169,22 @@ scaffolder:
     name: idp-portal
     email: idp-portal@users.noreply.github.com
   defaultCommitMessage: 'chore(repo): initial commit from idp-portal'
+  # Credentials the CI of every generated service uses to update its image tag in
+  # idp-gitops (unir-idp-tfm-gitops GitHub App, Contents write on idp-gitops only).
+  # The organization is on GitHub Free, where organization secrets do not reach private
+  # repositories, so templates write them into each new repository (publish:github
+  # repoVariables / secrets) as ${{ environment.parameters.* }} and
+  # ${{ environment.secrets.* }}. Secret values are redacted from scaffolder logs.
+  defaultEnvironment:
+    parameters:
+      gitopsAppId: ${GITOPS_APP_ID}
+    secrets:
+      gitopsAppPrivateKey: ${GITOPS_APP_PRIVATE_KEY}
 
 catalog:
   providers:
-    # Users and teams of the GitHub organization. The GITHUB_TOKEN integration needs
-    # read:org (classic PAT) or "Members: read" (fine-grained token / GitHub App).
+    # Users and teams of the GitHub organization. The GitHub App of the integration
+    # needs the "Members: read" organization permission.
     # See https://backstage.io/docs/integrations/github/org
     githubOrg:
       id: unir-idp-tfm
