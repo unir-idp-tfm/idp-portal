@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: idp-portal
+  labels:
+    app.kubernetes.io/name: idp-portal
+  # Pending with idp-infra: how the TLS certificate is issued. With cert-manager it is
+  # one annotation, e.g. cert-manager.io/cluster-issuer: <issuer>.
+spec:
+  # Same class as the golden-path template; pending confirmation from idp-infra.
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - portal.idp-tfm.duckdns.org
+      secretName: idp-portal-tls
+  rules:
+    - host: portal.idp-tfm.duckdns.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: idp-portal
+                port:
+                  name: http

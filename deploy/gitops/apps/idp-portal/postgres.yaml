@@ -1,0 +1,103 @@
+# PostgreSQL of the portal (catalog, scaffolder tasks, search index). One instance with
+# an EBS volume: the environment is destroyed after each AWS Academy session, so a
+# managed database (RDS) would add cost without keeping the data any longer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: idp-portal-postgres
+  labels:
+    app.kubernetes.io/name: idp-portal-postgres
+spec:
+  # Headless: stable DNS name for the StatefulSet pod.
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: idp-portal-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: idp-portal-postgres
+  labels:
+    app.kubernetes.io/name: idp-portal-postgres
+    app.kubernetes.io/component: database
+spec:
+  serviceName: idp-portal-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: idp-portal-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: idp-portal-postgres
+        app.kubernetes.io/component: database
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # `postgres` user of the Alpine image (uid/gid 70).
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:17.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # POSTGRES_USER is the superuser created on the first start. Backstage needs to
+          # create one database per plugin (backstage_plugin_*), so it must keep CREATEDB.
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: idp-portal-postgres
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: idp-portal-postgres
+                  key: POSTGRES_PASSWORD
+            # Subdirectory: the root of an EBS volume contains lost+found, and initdb
+            # refuses a non-empty directory.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -h 127.0.0.1']
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -h 127.0.0.1']
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # No storageClassName: uses the cluster default. Requires the EBS CSI driver and a
+        # default StorageClass from idp-infra.
+        resources:
+          requests:
+            storage: 5Gi

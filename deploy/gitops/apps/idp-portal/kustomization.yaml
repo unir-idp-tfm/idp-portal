@@ -1,0 +1,25 @@
+# Developer portal (Backstage) and its PostgreSQL, deployed by Argo CD.
+# This directory is delivered to idp-gitops as apps/idp-portal/ (task 4); the same
+# layout as every service: kustomization.yaml with the image tag in newTag.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Namespace created by idp-infra (convention: argocd, backstage, monitoring, svc-<name>).
+namespace: backstage
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: idp-portal
+      app.kubernetes.io/managed-by: argocd
+      backstage.io/kubernetes-id: idp-portal
+    includeSelectors: false
+    includeTemplates: true
+resources:
+  - configmap.yaml
+  - postgres.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+# Immutable tag published by .github/workflows/image.yml in idp-portal (sha-<commit>).
+# A new version is deployed by changing newTag in idp-gitops. Never `latest`.
+images:
+  - name: ghcr.io/unir-idp-tfm/idp-portal
+    newTag: sha-1841723

@@ -1,0 +1,19 @@
+# Non-secret settings read by app-config.production.yaml as environment variables.
+# Credentials are in the idp-portal and idp-portal-postgres Secrets, which are created
+# in the cluster and never committed (see deploy/gitops/README.md in idp-portal).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: idp-portal
+  labels:
+    app.kubernetes.io/name: idp-portal
+data:
+  # Public URL, without a trailing slash. The production GitHub OAuth App must use
+  # <APP_BASE_URL>/api/auth/github/handler/frame as its callback URL.
+  APP_BASE_URL: https://portal.idp-tfm.duckdns.org
+  POSTGRES_HOST: idp-portal-postgres
+  POSTGRES_PORT: "5432"
+  AWS_REGION: us-east-1
+  # Required: with techdocs.publisher.type awsS3 an empty bucket name stops the backend
+  # from starting. Pending: confirm the real bucket name with idp-infra.
+  TECHDOCS_S3_BUCKET: idp-tfm-techdocs

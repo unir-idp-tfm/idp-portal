@@ -1,0 +1,30 @@
+# Argo CD Application of the portal. Delivered to idp-gitops as
+# argocd/applications/idp-portal.yaml, next to the services' Applications (app of apps).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: idp-portal
+  namespace: argocd
+  labels:
+    backstage.io/kubernetes-id: idp-portal
+  annotations:
+    backstage.io/owner: group:default/portal
+    backstage.io/source-repo: https://github.com/unir-idp-tfm/idp-portal
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/unir-idp-tfm/idp-gitops.git
+    targetRevision: main
+    path: apps/idp-portal
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: backstage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The namespace belongs to idp-infra; Argo CD does not create it.
+      - CreateNamespace=false
