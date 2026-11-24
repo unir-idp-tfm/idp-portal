@@ -24,6 +24,11 @@ metadata:
   annotations:
     github.com/project-slug: unir-idp-tfm/idp-portal
     backstage.io/techdocs-ref: dir:.
+    # Deployed by Argo CD from idp-gitops/apps/idp-portal into the backstage namespace.
+    # No grafana/dashboard-selector: Backstage does not expose /metrics.
+    backstage.io/kubernetes-id: idp-portal
+    backstage.io/kubernetes-namespace: backstage
+    argocd/app-name: idp-portal
   tags:
     - backstage
     - typescript
