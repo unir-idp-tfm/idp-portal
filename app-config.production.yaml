@@ -57,6 +57,19 @@ techdocs:
       # No credentials here: the AWS SDK default chain is used (pod identity, IRSA,
       # node role or AWS_* environment variables injected from a Secret).
 
+kubernetes:
+  # The portal runs inside the cluster it shows. With authProvider serviceAccount and no
+  # token, the backend uses the token and CA that Kubernetes mounts in the pod, and the
+  # in-cluster API address (the url below is required by the schema but not used).
+  # The ServiceAccount and its read-only ClusterRole live in idp-gitops/apps/idp-portal.
+  clusterLocatorMethods:
+    - type: config
+      clusters:
+        - name: idp-tfm
+          title: EKS idp-tfm
+          url: https://kubernetes.default.svc
+          authProvider: serviceAccount
+
 catalog:
   # No static locations in production: every entity comes from the providers defined in
   # app-config.yaml. githubOrg imports users and teams, and github discovers the
