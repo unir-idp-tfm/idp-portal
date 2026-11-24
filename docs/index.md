@@ -19,6 +19,8 @@ plantillas del _golden path_ y la documentación técnica de cada servicio.
   manifiestos, `catalog-info.yaml` y documentación.
 - **TechDocs:** la documentación de cada componente, escrita en Markdown junto al código.
   Cómo se genera y publica: [TechDocs](techdocs.md).
+- **Ficha del servicio:** estado de los pods en Kubernetes, sincronización en Argo CD y paneles
+  de Grafana, sin salir del portal. Configuración y requisitos: [Integraciones](integraciones.md).
 
 ## Acceso
 
