@@ -24,17 +24,43 @@ Cada colector es una tarea programada del _backend_ que recorre su origen y **su
 índice de su tipo. No hay indexación incremental: cada pasada reconstruye el tipo completo, lo
 que en un catálogo de decenas de entidades cuesta menos de un segundo.
 
-| Pieza    | Paquete                                            | Qué hace                                                    |
-| -------- | -------------------------------------------------- | ----------------------------------------------------------- |
-| Backend  | `@backstage/plugin-search-backend`                 | API de consulta, con los permisos del catálogo              |
-| Motor    | `@backstage/plugin-search-backend-module-pg`       | Guarda el índice en PostgreSQL (búsqueda de texto completo) |
-| Catálogo | `@backstage/plugin-search-backend-module-catalog`  | Indexa nombre, título, descripción, tipo, propietario...    |
-| TechDocs | `@backstage/plugin-search-backend-module-techdocs` | Indexa cada página de la documentación publicada            |
-| Frontend | `@backstage/plugin-search`                         | Página `/search`, modal y _widget_ de la página principal   |
+| Pieza    | Paquete                                                   | Qué hace                                                    |
+| -------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| Backend  | `@backstage/plugin-search-backend`                        | API de consulta, con los permisos del catálogo              |
+| Motor    | `@backstage/plugin-search-backend-module-pg`              | Guarda el índice en PostgreSQL (búsqueda de texto completo) |
+| Catálogo | `@backstage/plugin-search-backend-module-catalog`         | Indexa título, descripción, tipo, propietario...            |
+| Nombre   | `packages/backend/src/modules/searchCatalogEntityName.ts` | Añade el nombre técnico de cada entidad (ver abajo)         |
+| TechDocs | `@backstage/plugin-search-backend-module-techdocs`        | Indexa cada página de la documentación publicada            |
+| Frontend | `@backstage/plugin-search`                                | Página `/search`, modal y _widget_ de la página principal   |
 
 El _frontend_ no tiene código propio: los plugins de catálogo y TechDocs aportan su forma de
 mostrar los resultados y el nuevo sistema de _frontend_ los descubre solos. La elección del
 motor está justificada en el [ADR de búsqueda](adr/ADR-XX-motor-de-busqueda.md).
+
+### Búsqueda por nombre técnico
+
+El colector de catálogo indexa el `title` de cada entidad y solo usa `metadata.name` cuando no
+hay título. Así, `idp-portal` (título _Developer portal_) no aparecía al buscar `idp-portal`.
+El módulo `searchCatalogEntityName` del _backend_ conserva el documento por defecto y le añade
+un campo `name` con el nombre técnico: el título y el texto que se muestran no cambian, y
+`name` es el mismo campo que ya llevan los documentos de TechDocs para el filtro _Entity_.
+
+### Orden de los resultados
+
+PostgreSQL puntúa cada documento con `ts_rank_cd`, que por defecto favorece a los documentos
+largos que repiten el término. Una página de documentación que menciona `idp-portal` veinte
+veces quedaba por encima de la ficha de `idp-portal` (puesto 25 de 28). Con
+`search.pg.normalization: 2` la puntuación se divide por la longitud del documento:
+
+| Búsqueda        | Ficha del catálogo, sin normalizar | Con `normalization: 2`                    |
+| --------------- | ---------------------------------- | ----------------------------------------- |
+| `idp-portal`    | 25.º de 28                         | 2.º (tras la portada de su documentación) |
+| `idp-templates` | 3.º de 3                           | 1.º                                       |
+| `tasks-api`     | 3.º de 4                           | 1.º                                       |
+
+En la documentación pasa lo mismo: salen antes las secciones concretas que las páginas largas
+completas. Se probaron también los valores 1, 4, 8, 16 y 32; ninguno dejaba las tres fichas
+arriba a la vez.
 
 ## Qué se indexa
 

@@ -68,6 +68,10 @@ Se adopta la **alternativa B**: PostgreSQL, con los colectores de catálogo y Te
 
 - Colector de catálogo: todas las entidades salvo `Location`, cada 5 minutos.
 - Colector de TechDocs: la documentación publicada en S3, cada 5 minutos.
+- Un módulo del _backend_ (`searchCatalogEntityName`) añade el nombre técnico de cada entidad
+  al documento del catálogo, porque el colector solo lo indexa si la entidad no tiene título.
+- Puntuación normalizada por longitud (`search.pg.normalization: 2`), para que la ficha de un
+  servicio no quede por debajo de las páginas de documentación que lo mencionan.
 - Configuración en `app-config.yaml` (`search:`), descrita en [Búsqueda](../busqueda.md).
 
 La frecuencia baja de 10 (valor por defecto) a 5 minutos porque el tiempo que tarda un servicio
