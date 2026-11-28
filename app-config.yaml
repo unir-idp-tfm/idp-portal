@@ -137,6 +137,12 @@ techdocs:
 # restarts and is shared by every replica. Lunr (in memory) is only a fallback that Backstage
 # uses when the database is not PostgreSQL >= 12. See docs/busqueda.md.
 search:
+  pg:
+    # Divide the rank by the length of the document. Without it, long documentation
+    # pages that repeat a service name outrank the service itself (idp-portal was result
+    # 25 of 28 for its own name); with it, catalog entities and specific doc sections
+    # come first. Compared with the other PostgreSQL options in docs/busqueda.md.
+    normalization: 2
   collators:
     # Every entity of the catalog except Locations, which are plumbing and only add noise
     # to the results. A service created from a template is registered by catalog:register
