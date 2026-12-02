@@ -29,6 +29,26 @@ app:
             - url: https://github.com/unir-idp-tfm/idp-gitops
               label: idp-gitops
               icon: github
+    # Entity page integrations (B6). Each card and tab only shows on the entities that
+    # carry the annotation it reads (contract in docs/catalogo.md):
+    #   backstage.io/kubernetes-id → Kubernetes tab (default filter of the plugin)
+    #   argocd/app-name            → Argo CD card on Overview and Argo CD tab (history)
+    #   grafana/dashboard-selector → Grafana dashboards card on Overview
+    # See docs/integraciones.md.
+    - entity-card:argocd/overviewCard:
+        config:
+          filter:
+            metadata.annotations.argocd/app-name: { $exists: true }
+    # The history is already the content of the Argo CD tab.
+    - entity-card:argocd/historyCard: false
+    - entity-content:argocd/ArgoCdPage:
+        config:
+          title: Argo CD
+          group: deployment
+          filter:
+            metadata.annotations.argocd/app-name: { $exists: true }
+    # Alerts are not part of the observability contract (only dashboards are).
+    - entity-card:grafana/alerts: false
     - home-page-widget:home/random-joke: false
     - home-page-widget:home/world-clock: false
     - page:home:
@@ -114,12 +134,37 @@ integrations:
     #   token: ${GHE_TOKEN}
 
 proxy:
-  ### Example for how to add a proxy endpoint for the frontend.
-  ### A typical reason to do this is to handle HTTPS and CORS for internal services.
-  # endpoints:
-  #   '/test':
-  #     target: 'https://example.com'
-  #     changeOrigin: true
+  # The Argo CD and Grafana cards call these endpoints of the backend, which adds the
+  # credentials: the tokens never reach the browser. Only signed-in users can use them
+  # (default `credentials: require` of the proxy). See docs/integraciones.md.
+  endpoints:
+    # Read-only local account `backstage` of Argo CD (apiKey capability, role:readonly).
+    '/argocd/api':
+      target: ${ARGOCD_URL:-https://argocd.idp-tfm.duckdns.org}/api/v1/
+      changeOrigin: true
+      allowedMethods: [GET]
+      headers:
+        Authorization: Bearer ${ARGOCD_AUTH_TOKEN}
+    # Grafana service account with the Viewer role.
+    '/grafana/api':
+      target: ${GRAFANA_URL:-https://grafana.idp-tfm.duckdns.org}
+      changeOrigin: true
+      allowedMethods: [GET]
+      headers:
+        Authorization: Bearer ${GRAFANA_TOKEN}
+
+# Frontend settings of the Argo CD plugin: links to the Argo CD UI.
+argocd:
+  baseUrl: ${ARGOCD_URL:-https://argocd.idp-tfm.duckdns.org}
+
+# Frontend settings of the Grafana plugin: links to the dashboards. Requests go through
+# the /grafana/api proxy endpoint above.
+grafana:
+  hosts:
+    - id: default
+      domain: ${GRAFANA_URL:-https://grafana.idp-tfm.duckdns.org}
+      proxyPath: /grafana/api
+      unifiedAlerting: true
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Local development builds the docs on demand (needs Docker). Production uses the
@@ -227,7 +272,27 @@ catalog:
         - allow: [Template]
 
 kubernetes:
-  # see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
+  # See https://backstage.io/docs/features/kubernetes/configuration
+  # Workloads are found by the label backstage.io/kubernetes-id=<name>, which every
+  # kustomization in idp-gitops sets, in every namespace the portal can read.
+  serviceLocatorMethod:
+    type: multiTenant
+  # Local development: `kubectl proxy` (port 8001) with your own kubeconfig.
+  # Production replaces it with the pod's service account (app-config.production.yaml).
+  clusterLocatorMethods:
+    - type: localKubectlProxy
+  # Least privilege: only what the Kubernetes tab shows. No configmaps or secrets.
+  objectTypes:
+    - pods
+    - services
+    - deployments
+    - replicasets
+    - horizontalpodautoscalers
+    - ingresses
+    - statefulsets
+    - daemonsets
+    - jobs
+    - cronjobs
 
 # see https://backstage.io/docs/permissions/getting-started for more on the permission framework
 permission:
