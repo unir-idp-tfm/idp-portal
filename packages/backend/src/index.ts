@@ -7,6 +7,7 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { searchModuleCatalogEntityName } from './modules/searchCatalogEntityName';
 
 const backend = createBackend();
 
@@ -60,6 +61,9 @@ backend.add(import('@backstage/plugin-search-backend-module-pg'));
 // search collators
 backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
+// Indexes the entity name too, so entities with a title can be found by name.
+// See docs/busqueda.md.
+backend.add(searchModuleCatalogEntityName);
 
 // kubernetes plugin
 backend.add(import('@backstage/plugin-kubernetes-backend'));

@@ -5,7 +5,7 @@ set -euo pipefail
 
 types="feat|fix|docs|chore|refactor|ci"
 # Ambitos de idp-portal. Anadid aqui los que necesiteis.
-scopes="catalog|techdocs|auth|plugins|adr|actions|deps|repo"
+scopes="catalog|techdocs|search|auth|plugins|adr|actions|deps|repo"
 task="[A-Za-z][0-9]+|[Aa][Dd][Rr]-[0-9]+"
 max_header=72
 

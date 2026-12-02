@@ -15,6 +15,8 @@ plantillas del _golden path_ y la documentación técnica de cada servicio.
 
 - **Catálogo de software:** componentes, APIs, recursos, usuarios y equipos de la organización
   `unir-idp-tfm`, descubiertos automáticamente. Modelo y convenciones: [Catálogo](catalogo.md).
+- **Búsqueda:** un único buscador sobre el catálogo y la documentación, desde la página
+  principal. Qué se indexa y cuándo: [Búsqueda](busqueda.md).
 - **Plantillas:** crean un servicio nuevo con código, `Dockerfile`, integración continua,
   manifiestos, `catalog-info.yaml` y documentación.
 - **TechDocs:** la documentación de cada componente, escrita en Markdown junto al código.
