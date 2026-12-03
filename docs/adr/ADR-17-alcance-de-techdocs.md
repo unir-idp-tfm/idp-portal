@@ -1,12 +1,10 @@
-# ADR-XX: Generación y almacenamiento de TechDocs
+# ADR-17: Generación y almacenamiento de TechDocs
 
 **Estado:** Propuesto  
 **Fecha:** 2026-11-08  
-**Responsable:** Héctor  
+**Responsable:** Héctor López  
 **Proyecto:** Internal Developer Platform (IDP)  
 **Fase:** Implementación
-
-> El número se asignará cuando el equipo cierre el índice único de ADR.
 
 ## 1. Contexto
 
@@ -30,26 +28,46 @@ credenciales del laboratorio caducan con cada sesión (ver `idp-infra`, ADR-05 y
 
 ### Alternativa A. Generación en el portal, disco efímero del _pod_
 
-**Ventajas:** no depende de la infraestructura ni de la CI; la documentación se reconstruye
-siempre desde Git.
+**Descripción:** el portal genera la documentación con MkDocs la primera vez que alguien la abre
+y la guarda en el disco del _pod_.
 
-**Desventajas:** el portal necesita MkDocs en su imagen y ejecuta código de los repositorios
-documentados; tras cada reinicio la primera visita a cada documento tarda unos segundos; la
-generación compite por CPU con el portal en un clúster pequeño.
+**Ventajas:**
+
+- No depende de la infraestructura ni de la CI.
+- La documentación se reconstruye siempre desde Git.
+
+**Desventajas:**
+
+- El portal necesita MkDocs en su imagen y ejecuta código de los repositorios documentados.
+- Tras cada reinicio, la primera visita a cada documento tarda unos segundos.
+- La generación compite por CPU con el portal en un clúster pequeño.
 
 ### Alternativa B. Generación en el portal, disco persistente (PVC)
 
-**Ventajas:** igual que A, pero la documentación sobrevive a los reinicios.
+**Descripción:** como la alternativa A, pero el resultado se guarda en un volumen persistente.
 
-**Desventajas:** añade un volumen EBS (driver CSI sin comprobar en la cuenta) y ata el
-_pod_ a una zona de disponibilidad. Mantiene los inconvenientes de seguridad y CPU de A.
+**Ventajas:**
+
+- La documentación sobrevive a los reinicios.
+
+**Desventajas:**
+
+- Añade un volumen EBS (driver CSI sin comprobar en la cuenta) y ata el _pod_ a una zona de
+  disponibilidad.
+- Mantiene los inconvenientes de seguridad y CPU de la alternativa A.
 
 ### Alternativa C. Generación en el portal, publicación en S3
 
-**Ventajas:** almacenamiento duradero y compartido.
+**Descripción:** el portal genera la documentación y la sube a un _bucket_ de S3.
 
-**Desventajas:** mantiene la generación dentro del portal y además necesita credenciales de
-escritura en el _pod_.
+**Ventajas:**
+
+- Almacenamiento duradero y compartido.
+
+**Desventajas:**
+
+- Mantiene la generación dentro del portal.
+- Necesita credenciales de escritura en el _pod_.
 
 ### Alternativa D. Generación en la CI, publicación en S3
 
@@ -88,6 +106,15 @@ en un _bucket_ de S3 en `us-east-1`.
 
 ## 4. Consecuencias
 
+### Consecuencias positivas
+
+- El portal no genera documentación ni ejecuta código de los repositorios documentados.
+- Los servicios creados desde la plantilla traen de serie el trabajo `docs` de su CI.
+- Para el desarrollo local se mantiene el modelo básico (generación bajo demanda con Docker),
+  que no necesita AWS.
+
+### Consecuencias negativas y compromisos
+
 - **Contrato con la capa A (Josian):** crear el _bucket_ (privado y cifrado, con
   `terraform_data` y la AWS CLI, como el del estado de Terraform), dar escritura a la CI y
   lectura al _pod_ del portal, y definir las variables y secretos de la organización listados
@@ -97,5 +124,22 @@ en un _bucket_ de S3 en `us-east-1`.
 - Con credenciales del laboratorio, hay que actualizar los secretos `AWS_*` al empezar cada
   sesión, igual que el resto de recursos de AWS Academy. Se documenta como limitación del
   prototipo.
-- Para el desarrollo local se mantiene el modelo básico (generación bajo demanda con Docker),
-  que no necesita AWS.
+
+## 5. Validación prevista
+
+1. Un _push_ a `main` que cambie `docs/` ejecuta el trabajo `docs` de la CI y publica el sitio
+   en `s3://<bucket>/default/component/<nombre>/`.
+2. La pestaña _Docs_ de la ficha del componente muestra esa versión, sin que el portal genere
+   nada.
+3. En un _pull request_ la documentación se genera, pero no se publica.
+
+Estado a 3 de diciembre de 2026: el workflow y la configuración del portal están en `main`,
+pero el _bucket_ aún no existe en `idp-infra` (`idp-gitops/apps/idp-portal/README.md`, tarea
+pendiente). Hasta que exista no se puede completar la validación, y por eso el ADR sigue
+propuesto.
+
+## 6. Relación con el TFM
+
+- **OE4:** documentación de cada servicio en TechDocs.
+- **Tareas 11 y 18** de la capa B y tarjeta **B4** del tablero.
+- Apartado **3.3.3** de la memoria y **Anexo B**.

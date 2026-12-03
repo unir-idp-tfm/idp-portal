@@ -1,12 +1,11 @@
-# ADR-XX: Motor de la búsqueda unificada
+# ADR-18: Motor de la búsqueda unificada
 
-**Estado:** Propuesto  
+**Estado:** Aceptado  
 **Fecha:** 2026-11-23  
-**Responsable:** Héctor  
+**Actualizado:** 2026-12-03 (aceptado: en `main` desde el 1 de diciembre y probado en local)  
+**Responsable:** Héctor López  
 **Proyecto:** Internal Developer Platform (IDP)  
 **Fase:** Implementación
-
-> El número se asignará cuando el equipo cierre el índice único de ADR.
 
 ## 1. Contexto
 
@@ -30,37 +29,50 @@ entidades y documentación en español.
 **Descripción:** motor por defecto de Backstage cuando no se configura otro. El índice vive en
 la memoria del proceso.
 
-**Ventajas:** no necesita ni configuración ni infraestructura.
+**Ventajas:**
 
-**Desventajas:** el índice se pierde en cada reinicio y no se reconstruye hasta que pasan los
-colectores, de modo que tras cada despliegue del portal la búsqueda está vacía durante unos
-minutos. Con más de una réplica, cada una tendría su propio índice. Está pensado para
-desarrollo local, no para un portal desplegado.
+- No necesita ni configuración ni infraestructura.
+
+**Desventajas:**
+
+- El índice se pierde en cada reinicio y no se reconstruye hasta que pasan los colectores, de
+  modo que tras cada despliegue del portal la búsqueda está vacía durante unos minutos.
+- Con más de una réplica, cada una tendría su propio índice.
+- Está pensado para desarrollo local, no para un portal desplegado.
 
 ### Alternativa B. PostgreSQL
 
 **Descripción:** el módulo `plugin-search-backend-module-pg` guarda el índice en una tabla de
 la base de datos del portal y usa la búsqueda de texto completo de PostgreSQL.
 
-**Ventajas:** reutiliza la base de datos que el portal ya tiene: ni servicios nuevos ni
-credenciales nuevas. El índice sobrevive a los reinicios y es compartido por todas las
-réplicas. Viene ya en la aplicación generada con `create-app`.
+**Ventajas:**
 
-**Desventajas:** el módulo fija el diccionario `english`: no hay lematización en español. La
-relevancia es más simple que la de un motor dedicado.
+- Reutiliza la base de datos que el portal ya tiene: ni servicios nuevos ni credenciales nuevas.
+- El índice sobrevive a los reinicios y es compartido por todas las réplicas.
+- Viene ya en la aplicación generada con `create-app`.
+
+**Desventajas:**
+
+- El módulo fija el diccionario `english`: no hay lematización en español.
+- La relevancia es más simple que la de un motor dedicado.
 
 ### Alternativa C. OpenSearch / Elasticsearch
 
 **Descripción:** motor de búsqueda dedicado, desplegado en el clúster o como servicio de AWS
 (Amazon OpenSearch Service).
 
-**Ventajas:** mejor relevancia, analizadores por idioma (incluido el español), escala a
-catálogos grandes.
+**Ventajas:**
 
-**Desventajas:** un servicio más que desplegar, asegurar y vigilar, con su propio
-almacenamiento y credenciales. En el clúster consume una parte apreciable de la memoria de los
-dos nodos; como servicio gestionado añade coste y depende de permisos de la cuenta de AWS
-Academy. A la escala del prototipo no aporta nada medible.
+- Mejor relevancia y analizadores por idioma, incluido el español.
+- Escala a catálogos grandes.
+
+**Desventajas:**
+
+- Un servicio más que desplegar, asegurar y vigilar, con su propio almacenamiento y
+  credenciales.
+- En el clúster consume una parte apreciable de la memoria de los dos nodos; como servicio
+  gestionado añade coste y depende de permisos de la cuenta de AWS Academy.
+- A la escala del prototipo no aporta nada medible.
 
 ## 3. Decisión
 
@@ -80,15 +92,40 @@ recién creado en ser localizable forma parte del recorrido que se evalúa, y re
 
 ## 4. Consecuencias
 
+### Consecuencias positivas
+
 - No hay contrato nuevo con las capas A y C: el índice usa la base de datos y las credenciales
   que el portal ya tiene, y el colector de TechDocs lee lo que la CI ya publica.
 - Un servicio creado desde la plantilla aparece en la búsqueda sin intervención: como máximo
   5 minutos después de su alta en el catálogo, y su documentación 5 minutos después de que la
   CI la publique.
+- Si hiciera falta un motor dedicado, la alternativa C se puede adoptar después sin tocar los
+  colectores ni el _frontend_: solo cambia el módulo del motor.
+
+### Consecuencias negativas y compromisos
+
 - La búsqueda en español no reconoce variantes de una palabra (`desplegar` frente a
   `despliegue`); sí encuentra palabras completas y prefijos. Se documenta como limitación del
-  prototipo. Si hiciera falta, la alternativa C se puede adoptar después sin tocar los
-  colectores ni el _frontend_: solo cambia el módulo del motor.
+  prototipo.
 - Si el portal arrancase contra una base de datos que no sea PostgreSQL ≥ 12, Backstage
-  volvería a Lunr sin fallar; el registro lo indica con `Postgres search engine is not
-supported`.
+  volvería a Lunr sin fallar; el registro lo indica con
+  `Postgres search engine is not supported`.
+
+## 5. Validación prevista
+
+1. El registro del _backend_ no muestra `Postgres search engine is not supported` y las tareas
+   `search_index_software_catalog` y `search_index_techdocs` terminan con éxito.
+2. Un componente dado de alta en el catálogo aparece en la búsqueda sin intervención.
+3. Al buscar el nombre de un servicio, su ficha aparece entre los primeros resultados.
+
+Resultado de la prueba en local del 28 de noviembre de 2026 (PR #8 de `idp-portal`): motor
+PostgreSQL activo; 20 entidades indexadas, sin las `Location`; un componente nuevo, encontrable
+unos 4 minutos después de su alta; y la ficha en el primer o segundo puesto para `idp-portal`,
+`idp-templates` y `tasks-api`. Falta repetir el punto 2 en el clúster con un servicio creado
+desde la plantilla (`docs/busqueda.md`, apartado "Comprobación").
+
+## 6. Relación con el TFM
+
+- **OE4:** portal como punto único de acceso a la información.
+- **Tarea 12** de la capa B y tarjeta **B7** del tablero.
+- Apartado **3.3.3** de la memoria y **Anexo B**.

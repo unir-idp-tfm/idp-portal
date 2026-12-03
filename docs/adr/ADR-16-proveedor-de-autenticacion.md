@@ -1,12 +1,11 @@
-# ADR-XX: Proveedor de autenticación del portal
+# ADR-16: Proveedor de autenticación del portal
 
-**Estado:** Propuesto  
+**Estado:** Aceptado  
 **Fecha:** 2026-11-05  
-**Responsable:** Héctor  
+**Actualizado:** 2026-12-03 (aceptado; la integración usa la GitHub App del portal, ver apartado 7)  
+**Responsable:** Héctor López  
 **Proyecto:** Internal Developer Platform (IDP)  
 **Fase:** Implementación
-
-> El número se asignará cuando el equipo cierre el índice único de ADR.
 
 ## 1. Contexto
 
@@ -16,7 +15,7 @@ quede restringido a los miembros de la organización y que ningún secreto del p
 en el repositorio.
 
 Una aplicación recién creada con `@backstage/create-app` solo permite entrar como invitado
-(*guest*): cualquiera que llegue a la URL accede sin identificarse. Además, Backstage necesita
+(_guest_): cualquiera que llegue a la URL accede sin identificarse. Además, Backstage necesita
 asociar cada sesión a una entidad `User` del catálogo, porque esa entidad determina de qué
 componentes es propietaria la persona y qué equipos aparecen en los formularios de las
 plantillas (campo `OwnerPicker`).
@@ -31,9 +30,11 @@ GitHub `unir-idp-tfm`, que es además donde el portal crea los repositorios `svc
 **Descripción:** mantener el proveedor `guest` que trae la aplicación por defecto.
 
 **Ventajas:**
+
 - No requiere configuración ni credenciales.
 
 **Desventajas:**
+
 - No hay identidad verificada: cualquiera con acceso a la URL entra al portal.
 - Todos los usuarios comparten la misma entidad, así que la propiedad de los componentes no
   significa nada. Incumple el OE8.
@@ -44,10 +45,12 @@ GitHub `unir-idp-tfm`, que es además donde el portal crea los repositorios `svc
 repositorio con una entidad `User` por integrante.
 
 **Ventajas:**
+
 - Identidad verificada por GitHub.
 - No necesita permisos adicionales sobre la organización.
 
 **Desventajas:**
+
 - Cada alta o baja exige editar el fichero, y es fácil que se desincronice de la organización.
 - Los equipos también se mantienen a mano.
 
@@ -59,12 +62,14 @@ los equipos de `unir-idp-tfm` al catálogo. Solo puede entrar quien tenga una en
 decir, quien sea miembro de la organización.
 
 **Ventajas:**
+
 - La organización de GitHub es la única fuente de verdad de quién tiene acceso.
 - Los equipos de GitHub se convierten en grupos del catálogo y pueden ser propietarios de
   componentes.
 - No añade ningún componente que operar en el clúster.
 
 **Desventajas:**
+
 - El token de la integración necesita permiso de lectura sobre la organización.
 - Las altas y bajas se reflejan con el retraso de la sincronización periódica.
 
@@ -74,9 +79,11 @@ decir, quien sea miembro de la organización.
 Backstage por OIDC.
 
 **Ventajas:**
+
 - Independiente de GitHub y con control total de usuarios y grupos.
 
 **Desventajas:**
+
 - Es un componente más que desplegar, operar y respaldar, y el entorno se destruye en cada
   sesión (ADR-05).
 - Duplica una identidad que el equipo ya tiene en GitHub, donde vive todo el flujo de trabajo.
@@ -118,7 +125,7 @@ desde el mecanismo de secretos que se acuerde con `idp-infra`.
 
 ### Consecuencias negativas y compromisos
 
-- El `GITHUB_TOKEN` del portal necesita el permiso `read:org` (o *Members: read* si se usa un
+- El `GITHUB_TOKEN` del portal necesita el permiso `read:org` (o _Members: read_ si se usa un
   token de grano fino o una GitHub App). Sin él no se importa ningún usuario y nadie puede
   iniciar sesión.
 - Un miembro nuevo tarda hasta 30 minutos en poder entrar, y uno retirado de la organización
@@ -147,3 +154,20 @@ desde el mecanismo de secretos que se acuerde con `idp-infra`.
 - **OE4:** portal de desarrolladores con catálogo de software.
 - **Tarea 6** de la capa B y tarjeta **B2** del tablero.
 - Apartado **3.3.3** de la memoria (registros de decisiones) y **Anexo B**.
+
+## 7. Revisiones
+
+### Revisión del 3 de diciembre de 2026 (tarjeta INF-09)
+
+La decisión no cambia, pero dos piezas de la configuración sí:
+
+- **Integración con GitHub:** desde el 10 de noviembre de 2026 (tarjeta B5) el portal no usa
+  `GITHUB_TOKEN`, sino la GitHub App `unir-idp-tfm-portal`, con el permiso de organización
+  _Members: read_. Es la misma App con la que el _scaffolder_ crea repositorios, y sus tokens de
+  instalación son de corta duración.
+- **Secretos en el clúster:** el mecanismo pendiente de acordar con `idp-infra` es el del ADR-15:
+  las credenciales de la OAuth App y de la GitHub App están en AWS Secrets Manager y Terraform
+  crea con ellas los Secrets del portal.
+
+Se acepta porque está en uso: solo los miembros de `unir-idp-tfm` inician sesión en el portal
+desplegado (tarjeta B2).
