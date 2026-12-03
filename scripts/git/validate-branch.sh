@@ -6,8 +6,8 @@ set -euo pipefail
 branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 
 types="feat|fix|docs|chore|refactor|ci"
-# Codigo de tarjeta de Trello (A2, B5, C4...) o de ADR (adr-03)
-task="[A-Za-z][0-9]+|adr-[0-9]+"
+# Codigo de tarjeta de Trello (A2, B5, C4, INF-09...) o de ADR (adr-03)
+task="[A-Za-z]+-[0-9]+|[A-Za-z][0-9]+|adr-[0-9]+"
 slug="[a-z0-9]+(-[a-z0-9]+)*"
 pattern="^($types)/($task)/$slug$"
 
