@@ -207,8 +207,9 @@ Lo que **Héctor recibe**:
   los valores los gestiona la infraestructura.
 - **Plantillas:** cualquier cambio en la estructura que generan se acuerda antes con Moisés; es
   contrato compartido, no detalle interno.
-- **ADR de Héctor:** proveedor de autenticación; una plantilla por lenguaje frente a una
-  parametrizada; alcance de TechDocs.
+- **ADR de Héctor:** Backstage como portal (ADR-01), proveedor de autenticación (ADR-16),
+  alcance de TechDocs (ADR-17), motor de búsqueda (ADR-18) y una plantilla por lenguaje frente a
+  una parametrizada (ADR-19, en `idp-templates`). Índice común en `idp-gitops/docs/adr/README.md`.
 - **Commits:** mensajes descriptivos, en inglés, con prefijo de ámbito
   (`feat(catalog): ...`, `chore(templates): ...`).
 

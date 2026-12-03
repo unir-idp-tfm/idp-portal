@@ -35,7 +35,7 @@ que en un catálogo de decenas de entidades cuesta menos de un segundo.
 
 El _frontend_ no tiene código propio: los plugins de catálogo y TechDocs aportan su forma de
 mostrar los resultados y el nuevo sistema de _frontend_ los descubre solos. La elección del
-motor está justificada en el [ADR de búsqueda](adr/ADR-XX-motor-de-busqueda.md).
+motor está justificada en el [ADR-18](adr/ADR-18-motor-de-busqueda.md).
 
 ### Búsqueda por nombre técnico
 
