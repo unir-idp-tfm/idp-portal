@@ -39,21 +39,42 @@ plataforma, midiendo tiempo, pasos manuales, tasa de éxito y acceso a la inform
 
 ---
 
-## Decisiones cerradas (equipo, 20/09/2026)
+## Decisiones cerradas (equipo, 20/09/2026; Kubernetes actualizado en el ADR-04, 22/10/2026, y entorno en el ADR-05, 02/11/2026)
 
 No las reabras sin consultar; cada una debe quedar justificada en un ADR.
 
 | Decisión | Elección | Motivo |
 |---|---|---|
-| Entorno de ejecución | **AWS**, región us-east-1 | Entorno compartido por los tres miembros del equipo |
-| Kubernetes | **Amazon EKS 1.35**, con grupo de nodos gestionado de 2 instancias t3.large | Servicio gestionado: menos operación del plano de control y más próximo a un entorno real |
+| Entorno de ejecución | **AWS Academy** (cuenta de laboratorio), región us-east-1 | Ver ADR-05 |
+| Kubernetes | **Amazon EKS 1.35**, con grupo de nodos gestionado de 2 instancias t3.large; sustituye a k3d sobre EC2 | ADR-04 y ADR-05: menos operación del plano de control y más próximo a un entorno real |
 | Infraestructura como código | **Terraform** | Amplio ecosistema de proveedores (AWS, Kubernetes, Helm, GitHub) |
 | Agente GitOps | **Argo CD** (se descarta Flux) | Interfaz de estado y diferencias, útil para demostrar y evaluar |
-| Integración continua | **GitHub Actions** + GitHub Container Registry (GHCR), con credenciales temporales por OIDC | Registro propio y buena integración con los repositorios |
+| Integración continua | **GitHub Actions** + GitHub Container Registry (GHCR) | Registro propio y buena integración con los repositorios |
 | Portal | **Backstage** (catálogo, plantillas, TechDocs) | Única opción de código abierto y gobierno neutral |
 | Observabilidad | **Prometheus + Grafana** (`kube-prometheus-stack`) | Estándar en Kubernetes |
-| Secretos | **AWS Secrets Manager** integrado con Kubernetes | Ninguna credencial en el código ni en los manifiestos |
+| Secretos | **AWS Secrets Manager** integrado con Kubernetes. **Pendiente de verificar en AWS Academy** (depende de IRSA) | Ninguna credencial en el código ni en los manifiestos |
 | Metodología | Design Science Research, iteraciones de 2 semanas, esqueleto andante | Primero el flujo de entrega, después el portal |
+
+Las credenciales temporales por OIDC para GitHub Actions y la integración de Secrets Manager
+con Kubernetes dependen de poder crear un proveedor OIDC e IRSA en la cuenta, cosa que aún no se
+ha comprobado (ver restricciones). No las des por disponibles hasta que estén verificadas.
+
+### Restricciones de AWS Academy
+
+- No se crean roles IAM: se reutilizan los del laboratorio (`LabRole` y `LabEksNodeRole`). Por
+  tanto, no cabe el requisito de "rol IAM mínimo" tal como se planteó; se documenta como limitación.
+- Las credenciales son temporales y caducan con la sesión del laboratorio.
+- La cuenta es individual y el crédito es limitado: destruir el entorno cuando no se use. Por ahora
+  solo se usa la cuenta de Josian, sin usuarios para los tres integrantes.
+- `aws_s3_bucket` no funciona: una política de la organización deniega una lectura que necesita.
+- Cost Explorer y AWS Budgets muestran 0 USD y la API de precios está denegada.
+- Sin comprobar en esta cuenta: proveedor OIDC e IRSA, comportamiento de EKS al terminar la sesión,
+  y permisos del driver EBS CSI. Verificar antes de depender de ellos.
+
+**Impacto en el portal:** como el entorno se destruye al final de cada sesión, el PostgreSQL de
+Backstage pierde sus datos (el catálogo se reconstruye desde Git, pero no los ajustes de los
+usuarios) y, si cambia el nombre del balanceador, también cambian `APP_BASE_URL` y la URL de
+retorno de la OAuth App de producción.
 
 ---
 
@@ -66,7 +87,9 @@ No las reabras sin consultar; cada una debe quedar justificada en un ADR.
 | Moisés | C | Entrega y observabilidad | OE5, OE6, OE8 |
 
 Repositorios: `idp-infra` (Josian), `idp-portal` e `idp-templates` (Héctor), `idp-gitops`
-(Moisés) y un repositorio por servicio de ejemplo (`svc-demo`, creado por Moisés en I2).
+(Moisés) y un repositorio por servicio de ejemplo: `svc-tasks-api` (antes `svc-demo`), creado
+a mano por Moisés en I2, y `svc-tasks-web`, que se creará con la plantilla `nextjs-web`. Ver
+`idp-gitops/docs/p5-minimum-service.md`.
 
 ---
 
@@ -126,7 +149,8 @@ ese es el punto que mide la evaluación (métricas M3 y M6).
 
 14. Definir los campos de entrada de la plantilla: nombre del servicio, descripción, propietario,
     lenguaje y puerto. Pocos y con valores por defecto: cada campo extra es un paso manual más.
-15. Esqueleto del servicio a partir del `svc-demo` de Moisés, no inventado desde cero.
+15. Esqueleto del servicio a partir del `svc-tasks-api` de Moisés, no inventado desde cero
+    (es la referencia de la futura plantilla de *backend*; `nextjs-web` cubre la parte web).
 16. Incluir las piezas que entrega Moisés: `Dockerfile`, workflow de CI, manifiestos y fragmento
     de instrumentación de métricas.
 17. Generar `catalog-info.yaml` con las anotaciones acordadas: `argocd/app-name`,
@@ -195,7 +219,7 @@ Lo que **Héctor recibe**:
 ```
 I0 Análisis y diseño    (1-3)   requisitos, arquitectura, ADR
 I1 Infraestructura      (4-5)   Josian: clúster y Argo CD
-I2 Esqueleto andante    (6-7)   Moisés: CI + GitOps con svc-demo
+I2 Esqueleto andante    (6-7)   Moisés: CI + GitOps con svc-tasks-api
 I3 Portal               (8-9)   ← Héctor
 I4 Golden paths        (10-11)  ← Héctor, con las piezas de Moisés
 I5 Observabilidad      (12-13)  Moisés + Josian
@@ -205,7 +229,7 @@ I7 Cierre              (16-18)  los tres
 
 Héctor empieza el último, y es deliberado: la metodología construye primero el flujo de entrega
 y después el portal, para abordar antes el mayor riesgo técnico. Escribir la plantilla antes de
-que exista `svc-demo` significa generar ficheros contra un contrato que todavía no existe.
+que exista `svc-tasks-api` significa generar ficheros contra un contrato que todavía no existe.
 
 Mientras tanto, en I0-I2 hay trabajo útil: prototipar Backstage en local para conocer la
 herramienta, redactar las historias de usuario del OE4 y acordar con Moisés el contenido exacto
