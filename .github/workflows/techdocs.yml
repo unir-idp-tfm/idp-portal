@@ -71,8 +71,10 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
             echo "auth=keys" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::TECHDOCS_S3_BUCKET is set but there are no AWS credentials (TECHDOCS_AWS_ROLE_ARN variable or AWS_* secrets)."
-            exit 1
+            # The bucket is an organization variable, but the AWS_* secrets expire every lab
+            # session: warn instead of failing until scripts/techdocs-credentials.sh runs.
+            echo "::warning::The AWS_* organization secrets are missing: the docs are generated but not published. Run scripts/techdocs-credentials.sh and rerun this workflow."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
       # Preferred: temporary credentials through GitHub OIDC.
