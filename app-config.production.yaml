@@ -45,6 +45,16 @@ auth:
             - resolver: userIdMatchingUserEntityAnnotation
               dangerouslyAllowSignInWithoutUserInCatalog: false
 
+# In the cluster the proxy reaches Argo CD and Grafana through their internal services:
+# the traffic stays inside the cluster and does not depend on the public certificate.
+# The pod resolves these names thanks to dnsPolicy: ClusterFirstWithHostNet.
+proxy:
+  endpoints:
+    '/argocd/api':
+      target: ${ARGOCD_API_URL:-http://argocd-server.argocd.svc.cluster.local}/api/v1/
+    '/grafana/api':
+      target: ${GRAFANA_API_URL:-http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local}
+
 techdocs:
   # Documentation is built and published by each repository's CI (techdocs-cli), not by the
   # portal: the backend only reads the generated site from S3. See docs/techdocs.md.

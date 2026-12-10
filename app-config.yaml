@@ -137,21 +137,24 @@ proxy:
   # The Argo CD and Grafana cards call these endpoints of the backend, which adds the
   # credentials: the tokens never reach the browser. Only signed-in users can use them
   # (default `credentials: require` of the proxy). See docs/integraciones.md.
+  # The targets (*_API_URL) are separate from the browser links (ARGOCD_URL, GRAFANA_URL):
+  # in the cluster the backend uses the internal services over HTTP, because the public
+  # URLs carry a Let's Encrypt staging certificate that Node.js rejects
+  # (UNABLE_TO_GET_ISSUER_CERT_LOCALLY). app-config.production.yaml sets those defaults.
   endpoints:
     # Read-only local account `backstage` of Argo CD (apiKey capability, role:readonly).
     '/argocd/api':
-      target: ${ARGOCD_URL:-https://argocd.idp-tfm.duckdns.org}/api/v1/
+      target: ${ARGOCD_API_URL:-https://argocd.idp-tfm.duckdns.org}/api/v1/
       changeOrigin: true
       allowedMethods: [GET]
       headers:
         Authorization: Bearer ${ARGOCD_AUTH_TOKEN}
-    # Grafana service account with the Viewer role.
+    # Grafana allows anonymous read-only access (Viewer), so no Authorization header:
+    # an empty "Bearer " would be rejected as an invalid key.
     '/grafana/api':
-      target: ${GRAFANA_URL:-https://grafana.idp-tfm.duckdns.org}
+      target: ${GRAFANA_API_URL:-https://grafana.idp-tfm.duckdns.org}
       changeOrigin: true
       allowedMethods: [GET]
-      headers:
-        Authorization: Bearer ${GRAFANA_TOKEN}
 
 # Frontend settings of the Argo CD plugin: links to the Argo CD UI.
 argocd:
