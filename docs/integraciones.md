@@ -43,17 +43,29 @@ credencial y reenvía la petición. Todas las credenciales son de **solo lectura
 ```text
 Navegador ──► backend del portal ──► API de Kubernetes   cuenta de servicio idp-portal (ClusterRole de lectura)
                    │               ──► Argo CD /api/v1     token de la cuenta local `backstage` (role:readonly)
-                   └───────────────► Grafana /api          token de una cuenta de servicio con rol Viewer
+                   └───────────────► Grafana /api          acceso anónimo de solo lectura (rol Viewer)
 ```
 
 | Integración | Desarrollo local                                                    | Producción (clúster)                                                  |
 | ----------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Kubernetes  | `kubectl proxy` con el kubeconfig de cada uno (`localKubectlProxy`) | Token que Kubernetes monta en el pod (`authProvider: serviceAccount`) |
 | Argo CD     | `ARGOCD_AUTH_TOKEN` en `.env`                                       | `ARGOCD_AUTH_TOKEN` en el Secret `idp-portal`                         |
-| Grafana     | `GRAFANA_TOKEN` en `.env`                                           | `GRAFANA_TOKEN` en el Secret `idp-portal`                             |
+| Grafana     | Sin credencial (acceso anónimo de solo lectura)                     | Sin credencial (acceso anónimo de solo lectura)                       |
 
-`ARGOCD_URL` y `GRAFANA_URL` tienen como valor por defecto las URL del clúster. Sin token, el
-portal arranca igual y la tarjeta muestra un error de autorización.
+Cada integración usa dos direcciones:
+
+| Variable                            | Para qué                          | Valor por defecto                                                                                                                                                                        |
+| ----------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ARGOCD_URL`, `GRAFANA_URL`         | Enlaces que abre el navegador     | URL públicas (`https://argocd.idp-tfm.duckdns.org`, `https://grafana.idp-tfm.duckdns.org`)                                                                                               |
+| `ARGOCD_API_URL`, `GRAFANA_API_URL` | Destino del _proxy_ del _backend_ | En el clúster, los servicios internos (`http://argocd-server.argocd.svc.cluster.local`, `http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local`); en local, las URL públicas |
+
+El _proxy_ no usa las URL públicas en el clúster porque llevan un certificado de Let's Encrypt
+_staging_, que Node.js rechaza (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, error 500 en la tarjeta).
+Por los servicios internos el tráfico no sale del clúster y no depende del certificado; el pod los
+resuelve gracias a `dnsPolicy: ClusterFirstWithHostNet`. En local, por la misma razón, conviene
+apuntar `ARGOCD_API_URL` y `GRAFANA_API_URL` a un `kubectl port-forward` (ver `.env.example`).
+
+Sin token de Argo CD, el portal arranca igual y la tarjeta muestra un error de autorización.
 
 El plugin de Kubernetes localiza las cargas por la etiqueta `backstage.io/kubernetes-id=<nombre>`,
 que ya ponen todos los `kustomization.yaml` de `idp-gitops`, en el espacio de nombres de
@@ -148,20 +160,22 @@ genera en el mismo `apply`.
 
 ### Grafana (`kube-prometheus-stack`, I5)
 
-| Dato                 | Valor propuesto                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| URL                  | `https://grafana.idp-tfm.duckdns.org` (si cambia, `GRAFANA_URL` en el ConfigMap)             |
-| Credencial           | Cuenta de servicio con rol _Viewer_; su token como `GRAFANA_TOKEN` en el Secret `idp-portal` |
-| Paneles del servicio | Etiqueta `service:<nombre>` en cada panel, que es lo que busca `grafana/dashboard-selector`  |
+| Dato                 | Valor propuesto                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| URL                  | `https://grafana.idp-tfm.duckdns.org` (si cambia, `GRAFANA_URL` en el ConfigMap)            |
+| Credencial           | Ninguna: Grafana permite acceso anónimo de solo lectura (rol _Viewer_)                      |
+| Paneles del servicio | Etiqueta `service:<nombre>` en cada panel, que es lo que busca `grafana/dashboard-selector` |
 
 ## Comprobación
 
-1. En local: `kubectl proxy` en otra terminal, `ARGOCD_AUTH_TOKEN` y `GRAFANA_TOKEN` en `.env`, y
-   `yarn start`.
+1. En local: `kubectl proxy` y los `kubectl port-forward` de Argo CD y Grafana en otras terminales,
+   `ARGOCD_AUTH_TOKEN`, `ARGOCD_API_URL` y `GRAFANA_API_URL` en `.env`, y `yarn start`.
 2. Ficha de `idp-portal`: la pestaña _Kubernetes_ muestra el _deployment_ `idp-portal` y su pod
    en `backstage`; la tarjeta de Argo CD muestra `Synced` y `Healthy`.
 3. Ficha de un servicio creado con la plantilla: además, la tarjeta de Grafana enlaza su panel.
 4. Ficha de un componente sin anotaciones (por ejemplo `idp-templates`): no aparece ninguna de
    las tres integraciones.
 5. Si una tarjeta falla, el log del _backend_ registra la respuesta del _proxy_ (`401`: falta el
-   token o ha caducado; `403`: la cuenta no tiene permisos).
+   token o ha caducado; `403`: la cuenta no tiene permisos; `500` con
+   `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`: el _proxy_ apunta a una URL pública con certificado
+   _staging_).
