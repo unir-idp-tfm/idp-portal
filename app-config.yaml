@@ -251,13 +251,9 @@ scaffolder:
   # repositories, so templates write them into each new repository (publish:github
   # repoVariables / secrets) as ${{ environment.parameters.* }} and
   # ${{ environment.secrets.* }}. Secret values are redacted from scaffolder logs.
-  # techdocsBucket becomes the TECHDOCS_S3_BUCKET variable of each new repository, so its
-  # CI publishes TechDocs to the bucket this portal reads. The AWS_* secrets expire every
-  # lab session: scripts/techdocs-credentials.sh loads them (docs/techdocs.md).
   defaultEnvironment:
     parameters:
       gitopsAppId: ${GITOPS_APP_ID}
-      techdocsBucket: ${TECHDOCS_S3_BUCKET}
     secrets:
       gitopsAppPrivateKey: ${GITOPS_APP_PRIVATE_KEY}
 
